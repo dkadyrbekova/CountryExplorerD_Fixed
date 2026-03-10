@@ -10,6 +10,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <!-- ШАПКА -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="200dp"
@@ -67,6 +68,7 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- КОНТЕНТ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -177,6 +179,42 @@
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <!-- ===== ЗАГОЛОВОК ФОТО ===== -->
+            <TextView
+                android:id="@+id/tvPhotosTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="@color/colorTextPrimary"
+                android:layout_marginBottom="10dp"
+                android:visibility="gone"/>
+
+            <!-- ===== ГОРИЗОНТАЛЬНЫЙ СКРОЛЛ ФОТО ===== -->
+            <HorizontalScrollView
+                android:id="@+id/photosScrollView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:layout_marginStart="-20dp"
+                android:layout_marginEnd="-20dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:scrollbars="none"
+                android:clipToPadding="false"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/photosContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingBottom="8dp"/>
+
+            </HorizontalScrollView>
+            <!-- ================================== -->
+
             <!-- Кнопки Карта + Поделиться -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -209,7 +247,7 @@
                     app:cornerRadius="12dp"/>
             </LinearLayout>
 
-            <!-- ===== КНОПКА "Я БЫЛ ЗДЕСЬ" ===== -->
+            <!-- КНОПКА "Я БЫЛ ЗДЕСЬ" -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnVisited"
                 android:layout_width="match_parent"
@@ -221,7 +259,6 @@
                 android:textStyle="bold"
                 android:backgroundTint="#6366F1"
                 app:cornerRadius="12dp"/>
-            <!-- ============================= -->
 
             <!-- Заметки -->
             <androidx.cardview.widget.CardView

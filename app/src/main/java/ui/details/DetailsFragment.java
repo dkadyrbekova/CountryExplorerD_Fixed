@@ -8,7 +8,10 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
@@ -16,12 +19,20 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.bumptech.glide.Glide;
+
 import database.CountryNote;
 
 import com.example.countryexplorerd.MainActivity;
 import com.example.countryexplorerd.R;
 import com.example.countryexplorerd.viewmodel.CountryViewModel;
 import com.google.android.material.button.MaterialButton;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 public class DetailsFragment extends Fragment {
 
@@ -70,8 +81,14 @@ public class DetailsFragment extends Fragment {
             tvLanguage.setText(getArguments().getString("country_language", "Не указан"));
             tvInfo.setText(getArguments().getString("country_info", "Описание скоро появится..."));
 
+            // Загружаем фотографии
+            LinearLayout photosContainer = view.findViewById(R.id.photosContainer);
+            HorizontalScrollView photosScrollView = view.findViewById(R.id.photosScrollView);
+            TextView tvPhotosTitle = view.findViewById(R.id.tvPhotosTitle);
+            loadPhotos(photosContainer, photosScrollView, tvPhotosTitle, countryName);
+
             loadNote();
-            checkVisited(); // Проверяем — посещена ли уже
+            checkVisited();
 
             if (btnMap != null) {
                 btnMap.setOnClickListener(v -> {
@@ -96,7 +113,6 @@ public class DetailsFragment extends Fragment {
                 });
             }
 
-            // НОВОЕ: кнопка "Я был здесь"
             if (btnVisited != null) {
                 btnVisited.setOnClickListener(v -> toggleVisited());
             }
@@ -117,7 +133,74 @@ public class DetailsFragment extends Fragment {
         return view;
     }
 
-    // Проверяем посещена ли страна и обновляем кнопку
+    private void loadPhotos(LinearLayout container, HorizontalScrollView scrollView, TextView title, String name) {
+        try {
+            InputStream is = requireContext().getAssets().open("photos.json");
+            byte[] buffer = new byte[is.available()];
+            is.read(buffer);
+            is.close();
+            String json = new String(buffer, StandardCharsets.UTF_8);
+
+            JSONObject root = new JSONObject(json);
+            if (!root.has(name)) return;
+
+            JSONArray photos = root.getJSONObject(name).getJSONArray("photos");
+
+            // Считаем непустые ссылки
+            int validCount = 0;
+            for (int i = 0; i < photos.length(); i++) {
+                if (!photos.getString(i).isEmpty()) validCount++;
+            }
+            if (validCount == 0) return;
+
+            title.setVisibility(View.VISIBLE);
+            scrollView.setVisibility(View.VISIBLE);
+
+            float density = getResources().getDisplayMetrics().density;
+            int cardWidth  = (int) (260 * density);
+            int cardHeight = (int) (170 * density);
+            int marginBetween = (int) (12 * density);
+            int cornerRadius  = (int) (16 * density);
+
+            boolean isFirst = true;
+            for (int i = 0; i < photos.length(); i++) {
+                String url = photos.getString(i);
+                if (url.isEmpty()) continue;
+
+                // Карточка с тенью
+                androidx.cardview.widget.CardView card = new androidx.cardview.widget.CardView(requireContext());
+                LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(cardWidth, cardHeight);
+                if (!isFirst) cardParams.setMarginStart(marginBetween);
+                card.setLayoutParams(cardParams);
+                card.setRadius(cornerRadius);
+                card.setCardElevation(6 * density);
+                card.setUseCompatPadding(false);
+
+                // Фото внутри карточки
+                ImageView img = new ImageView(requireContext());
+                img.setLayoutParams(new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.MATCH_PARENT));
+                img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+
+                card.addView(img);
+                container.addView(card);
+
+                Glide.with(this)
+                        .load(url)
+                        .placeholder(android.R.color.darker_gray)
+                        .error(android.R.color.darker_gray)
+                        .centerCrop()
+                        .into(img);
+
+                isFirst = false;
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     private void checkVisited() {
         new Thread(() -> {
             isVisited = viewModel.isVisited(countryName);
@@ -131,21 +214,19 @@ public class DetailsFragment extends Fragment {
         if (btnVisited == null) return;
         if (isVisited) {
             btnVisited.setText("✅ Посещено!");
-            btnVisited.setBackgroundColor(0xFF10B981); // зелёный
+            btnVisited.setBackgroundColor(0xFF10B981);
         } else {
             btnVisited.setText("✈️ Отметить как посещённую");
-            btnVisited.setBackgroundColor(0xFF6366F1); // фиолетовый
+            btnVisited.setBackgroundColor(0xFF6366F1);
         }
     }
 
     private void toggleVisited() {
         if (isVisited) {
-            // Убираем отметку
             viewModel.removeVisited(countryName);
             isVisited = false;
             Toast.makeText(getContext(), "Убрано из посещённых", Toast.LENGTH_SHORT).show();
         } else {
-            // Добавляем отметку
             viewModel.addVisited(countryName, countryRegion);
             isVisited = true;
             Toast.makeText(getContext(), "✈️ Добавлено в путешествия!", Toast.LENGTH_SHORT).show();
